@@ -74,7 +74,7 @@ needs a global `WebSocket`).
 sacred-texts.com scrape with files read from disk (.txt/.md/.html; other types
 are listed as gaps). Metadata comes only from an optional `<file>.meta.json`;
 anything missing is reported as a gap, never guessed. Local texts are stored
-`is_public=false` unless the sidecar says `"rights": "public-domain"`, and
+`is_public=false` unless the sidecar says `"rights": "public_domain"` (live vocabulary: public_domain, own_ip, licensed, restricted, unverified), and
 nothing is written without `--approve` **and** a per-file `"approved": true`.
 It must run on the machine that holds the files — cloud sessions can't see it.
 

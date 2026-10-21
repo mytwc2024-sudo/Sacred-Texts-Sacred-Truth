@@ -27,6 +27,16 @@ export interface TextSource {
   sourceName?: string;
   /** Defaults to true for the public catalog; local files default to false. */
   isPublic?: boolean;
+  /**
+   * Live akst_texts rights vocabulary: public_domain | own_ip | licensed |
+   * restricted | unverified. The database forbids is_public for the last two.
+   * Left undefined for scraped texts so the column default applies.
+   */
+  rightsStatus?: string;
+  accessScope?: 'public' | 'private';
+  sourceChecksumSha256?: string;
+  sourceFormat?: string;
+  sourceFileName?: string;
 }
 
 /** A text read from Andre's local folder (see local.ts). */

@@ -57,6 +57,14 @@ export async function upsertText(
         full_text: fullText,
         word_count: wordCount,
         is_public: source.isPublic ?? true,
+        // Only sent when set, so scraped texts keep the column defaults.
+        ...(source.rightsStatus !== undefined && { rights_status: source.rightsStatus }),
+        ...(source.accessScope !== undefined && { access_scope: source.accessScope }),
+        ...(source.sourceChecksumSha256 !== undefined && {
+          source_checksum_sha256: source.sourceChecksumSha256,
+        }),
+        ...(source.sourceFormat !== undefined && { source_format: source.sourceFormat }),
+        ...(source.sourceFileName !== undefined && { source_file_name: source.sourceFileName }),
         is_featured: source.featured ?? false,
         processing_status: 'processing',
         error_message: null,

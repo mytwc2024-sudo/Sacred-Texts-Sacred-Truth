@@ -5,6 +5,7 @@ import * as cheerio from 'cheerio';
 import type { LocalText, TextSource } from './types.js';
 
 const TEXT_EXT = new Set(['.txt', '.md']);
+const RIGHTS = new Set(['public_domain', 'own_ip', 'licensed', 'restricted', 'unverified']);
 const HTML_EXT = new Set(['.html', '.htm']);
 
 /**
@@ -14,7 +15,7 @@ const HTML_EXT = new Set(['.html', '.htm']);
  *   { "title": "...", "author": "...", "translator": "...",
  *     "civilization": "...", "tradition": "...", "language": "en",
  *     "originalLanguage": "...", "estimatedDate": "...",
- *     "kind": "oral-teaching", "rights": "public-domain",
+ *     "kind": "oral-teaching", "rights": "public_domain",
  *     "approved": true }
  *
  * `approved: true` is Andre's per-file yes. Without it the file is only read.
@@ -95,8 +96,16 @@ export async function loadLocalTexts(
     if (!meta.author) gaps.push('author/speaker unknown');
     if (!meta.translator) gaps.push('translator unknown');
     if (!meta.estimatedDate) gaps.push('date unknown');
+    if (meta.rights && !RIGHTS.has(meta.rights)) {
+      gaps.push(`rights "${meta.rights}" not in live vocabulary (treated as unverified)`);
+    }
     if (!meta.rights) gaps.push('rights status unknown (stored private)');
     if (!meta.civilization || !meta.tradition) gaps.push('civilization/tradition unknown');
+
+    const rightsStatus = meta.rights && RIGHTS.has(meta.rights) ? meta.rights : 'unverified';
+    // Public only when Andre states public domain; the live DB also forbids
+    // public for restricted/unverified, so this can never trip that gate.
+    const isPublic = rightsStatus === 'public_domain';
 
     const source: TextSource = {
       title: meta.title ?? path.basename(file, ext),
@@ -111,8 +120,12 @@ export async function loadLocalTexts(
       sourceUrl: `local://${rel}`,
       contentUrls: [],
       sourceName: "Andre's local library",
-      // Private unless Andre has stated the work is public domain.
-      isPublic: meta.rights === 'public-domain',
+      isPublic,
+      rightsStatus,
+      accessScope: isPublic ? 'public' : 'private',
+      sourceChecksumSha256: sha256,
+      sourceFormat: ext.slice(1),
+      sourceFileName: path.basename(file),
     };
 
     texts.push({ source, text, sha256, relPath: rel, approved: meta.approved === true, gaps });
