@@ -56,9 +56,7 @@ npm run list-sources          # print the ingestion catalog
 npm run ingest:dry            # scrape + chunk only (no OpenAI, no DB writes)
 npm run ingest                # full pipeline
 npm run ingest -- --only "Tao Te Ching"
-npm run ingest:local -- <folder>      # read Andre's local folder: report only
-npm run ingest:local -- <folder> --approve   # write only files whose
-                                      # <file>.meta.json has "approved": true
+npm run inventory:local -- <folder>   # read-only inventory of a local folder
 npm run ingest -- --skip-embeddings   # store texts + chunks with NULL vectors
 npm run backfill:embeddings           # embed already-stored NULL-vector chunks
 npm run backfill:embeddings -- --dry-run   # count what still needs embedding
@@ -70,13 +68,15 @@ source site is unreachable or OpenAI is unfunded), then backfill vectors later.
 Both the ingest and backfill workflows run on Node 22 (`@supabase/supabase-js`
 needs a global `WebSocket`).
 
-**Local source (`src/ingest/local.ts`).** `--local <folder>` replaces the
-sacred-texts.com scrape with files read from disk (.txt/.md/.html; other types
-are listed as gaps). Metadata comes only from an optional `<file>.meta.json`;
-anything missing is reported as a gap, never guessed. Local texts are stored
-`is_public=false` unless the sidecar says `"rights": "public_domain"` (live vocabulary: public_domain, own_ip, licensed, restricted, unverified), and
-nothing is written without `--approve` **and** a per-file `"approved": true`.
-It must run on the machine that holds the files — cloud sessions can't see it.
+**Local inventory (`src/ingest/local-inventory.ts`).** Read-only: lists files
+in a local folder with SHA-256, kind, rights, proposed access, oral-teaching
+provenance and a title-match duplicate check against the six texts already in
+AKST. It has no write mode and never touches Supabase. Metadata comes only from
+an optional `<file>.meta.json`; anything missing is reported as "unknown", never
+guessed. Getting texts *into* AKST goes through the live pipeline (register in
+`akst_source_registry` with verified rights -> `akst_ingestion_jobs` -> reviewed
+local manifest -> private banking -> human adjudication), not through `src/ingest`.
+Run it on the machine that holds the files — cloud sessions can't see it.
 
 There is no automated test suite yet. `npm run typecheck` is the fast
 correctness gate; `npm run ingest:dry` exercises scrape+chunk without secrets.

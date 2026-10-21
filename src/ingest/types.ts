@@ -6,9 +6,9 @@ export interface TextSource {
   author?: string;
   translator?: string;
   /** Must match a seeded row in akst_civilizations.name. */
-  civilization?: string;
+  civilization: string;
   /** Must match a seeded row in akst_traditions.name. */
-  tradition?: string;
+  tradition: string;
   language?: string;
   originalLanguage?: string;
   estimatedDate?: string;
@@ -23,32 +23,6 @@ export interface TextSource {
    */
   contentUrls: string[];
   featured?: boolean;
-  /** Attribution label stored in source_name. Defaults to Sacred-Texts.com. */
-  sourceName?: string;
-  /** Defaults to true for the public catalog; local files default to false. */
-  isPublic?: boolean;
-  /**
-   * Live akst_texts rights vocabulary: public_domain | own_ip | licensed |
-   * restricted | unverified. The database forbids is_public for the last two.
-   * Left undefined for scraped texts so the column default applies.
-   */
-  rightsStatus?: string;
-  accessScope?: 'public' | 'private';
-  sourceChecksumSha256?: string;
-  sourceFormat?: string;
-  sourceFileName?: string;
-}
-
-/** A text read from Andre's local folder (see local.ts). */
-export interface LocalText {
-  source: TextSource;
-  text: string;
-  sha256: string;
-  relPath: string;
-  /** Per-file yes from the sidecar; required before any write. */
-  approved: boolean;
-  /** Fields that are unknown — reported, never guessed. */
-  gaps: string[];
 }
 
 /** Cleaned text extracted from one source page. */

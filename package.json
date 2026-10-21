@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "ingest": "tsx src/ingest/index.ts",
     "ingest:dry": "tsx src/ingest/index.ts --dry-run",
-    "ingest:local": "tsx src/ingest/index.ts --local",
+    "inventory:local": "tsx src/ingest/local-inventory.ts",
     "list-sources": "tsx src/ingest/index.ts --list",
     "backfill:embeddings": "tsx src/embed/backfill.ts",
     "concepts": "tsx src/concepts/index.ts",

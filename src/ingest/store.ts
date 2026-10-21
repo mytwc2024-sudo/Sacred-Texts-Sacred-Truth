@@ -2,8 +2,7 @@ import { supabase } from '../lib/supabase.js';
 import type { Chunk, TextSource } from './types.js';
 
 /** Look up a civilization UUID by name (seeded by the migration). */
-async function civilizationId(name?: string): Promise<string | null> {
-  if (!name) return null;
+async function civilizationId(name: string): Promise<string | null> {
   const { data, error } = await supabase
     .from('akst_civilizations')
     .select('id')
@@ -14,8 +13,7 @@ async function civilizationId(name?: string): Promise<string | null> {
 }
 
 /** Look up a tradition UUID by name. */
-async function traditionId(name?: string): Promise<string | null> {
-  if (!name) return null;
+async function traditionId(name: string): Promise<string | null> {
   const { data, error } = await supabase
     .from('akst_traditions')
     .select('id')
@@ -53,18 +51,10 @@ export async function upsertText(
         original_language: source.originalLanguage ?? null,
         estimated_date: source.estimatedDate ?? null,
         source_url: source.sourceUrl,
-        source_name: source.sourceName ?? 'Sacred-Texts.com',
+        source_name: 'Sacred-Texts.com',
         full_text: fullText,
         word_count: wordCount,
-        is_public: source.isPublic ?? true,
-        // Only sent when set, so scraped texts keep the column defaults.
-        ...(source.rightsStatus !== undefined && { rights_status: source.rightsStatus }),
-        ...(source.accessScope !== undefined && { access_scope: source.accessScope }),
-        ...(source.sourceChecksumSha256 !== undefined && {
-          source_checksum_sha256: source.sourceChecksumSha256,
-        }),
-        ...(source.sourceFormat !== undefined && { source_format: source.sourceFormat }),
-        ...(source.sourceFileName !== undefined && { source_file_name: source.sourceFileName }),
+        is_public: true,
         is_featured: source.featured ?? false,
         processing_status: 'processing',
         error_message: null,

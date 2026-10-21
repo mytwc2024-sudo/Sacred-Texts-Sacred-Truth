@@ -62,8 +62,8 @@ only creates `akst_*` objects and never touches existing tables.
 ```bash
 npm run list-sources          # print the catalog
 npm run ingest:dry            # scrape + chunk only (no OpenAI, no DB writes)
-npm run ingest:local -- <folder>   # read a local folder (report only); add --approve to write
-                              # files whose <file>.meta.json has "approved": true
+npm run inventory:local -- <folder>   # READ-ONLY inventory of a local folder (no DB, no network);
+                                      # add --out inventory.json to save it
 npm run ingest                # full run: scrape → chunk → embed → store
 npm run ingest -- --only "Tao Te Ching"   # a single title
 npm run ingest -- --skip-embeddings       # store text + chunks, NULL vectors
