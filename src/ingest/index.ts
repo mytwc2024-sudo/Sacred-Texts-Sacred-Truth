@@ -12,6 +12,10 @@
  *   npm run ingest:dry        # scrape + chunk only; no OpenAI, no DB writes
  *   npm run list-sources      # print the catalog and exit
  *   npm run ingest -- --only "Tao Te Ching"   # ingest one title
+ *   npm run ingest:local -- <folder>          # read Andre's local folder
+ *                                             # (read-only report by default)
+ *   npm run ingest:local -- <folder> --approve  # write ONLY files whose
+ *                                             # sidecar says "approved": true
  *   npm run ingest -- --skip-embeddings        # store texts + chunks with
  *                                              # NULL vectors (no OpenAI calls);
  *                                              # backfill embeddings later
@@ -20,12 +24,16 @@ import { config } from '../lib/config.js';
 import { SOURCES } from './sources.js';
 import { scrapePage, sleep } from './scrape.js';
 import { chunkText } from './chunk.js';
-import type { TextSource } from './types.js';
+import { loadLocalTexts } from './local.js';
+import type { LocalText, TextSource } from './types.js';
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');
 const SKIP_EMBEDDINGS = args.includes('--skip-embeddings');
 const LIST = args.includes('--list');
+const localIdx = args.indexOf('--local');
+const LOCAL_DIR = localIdx !== -1 ? args[localIdx + 1] : undefined;
+const APPROVE = args.includes('--approve');
 const onlyIdx = args.indexOf('--only');
 const ONLY = onlyIdx !== -1 ? args[onlyIdx + 1] : undefined;
 
@@ -57,16 +65,20 @@ function formatError(err: unknown): string {
   return String(err);
 }
 
-async function ingestOne(source: TextSource): Promise<void> {
-  log(`— ${source.title} (${source.tradition}) —`);
+async function ingestOne(source: TextSource, preloaded?: string, dryRun = DRY_RUN): Promise<void> {
+  log(`— ${source.title} (${source.tradition ?? 'tradition unknown'}) —`);
 
-  // 1. Scrape all content pages in order.
+  // 1. Use text already read from disk, or scrape all content pages in order.
   const parts: string[] = [];
-  for (const url of source.contentUrls) {
-    log(`  fetch ${url}`);
-    const page = await scrapePage(url);
-    parts.push(page.text);
-    await sleep(config.ingest.requestDelayMs);
+  if (preloaded !== undefined) {
+    parts.push(preloaded);
+  } else {
+    for (const url of source.contentUrls) {
+      log(`  fetch ${url}`);
+      const page = await scrapePage(url);
+      parts.push(page.text);
+      await sleep(config.ingest.requestDelayMs);
+    }
   }
   const fullText = parts.join('\n\n').trim();
   const wordCount = fullText === '' ? 0 : fullText.split(/\s+/).length;
@@ -79,7 +91,7 @@ async function ingestOne(source: TextSource): Promise<void> {
   const chunks = chunkText(fullText);
   log(`  ${wordCount} words -> ${chunks.length} chunks`);
 
-  if (DRY_RUN) {
+  if (dryRun) {
     log('  [dry-run] skipping embeddings + database writes');
     return;
   }
@@ -118,7 +130,39 @@ async function ingestOne(source: TextSource): Promise<void> {
   }
 }
 
+async function runLocal(dir: string): Promise<void> {
+  const { texts, skipped } = await loadLocalTexts(dir);
+  const queue: LocalText[] = ONLY ? texts.filter((t) => t.source.title === ONLY) : texts;
+  const mode = APPROVE && !DRY_RUN ? 'write approved files' : 'read-only report';
+  log(`[local] ${dir}: ${queue.length} text(s), ${skipped.length} unsupported file(s) — ${mode}`);
+
+  let ok = 0;
+  const failures: string[] = [];
+  for (const t of queue) {
+    log(`  ${t.relPath}  sha256=${t.sha256}`);
+    for (const gap of t.gaps) log(`    gap: ${gap}`);
+    const write = APPROVE && !DRY_RUN && t.approved;
+    if (APPROVE && !t.approved) log('    not approved in sidecar — not written');
+    try {
+      await ingestOne(t.source, t.text, !write);
+      ok++;
+    } catch (err) {
+      const message = formatError(err);
+      log(`  ✗ ${t.source.title}: ${message}`);
+      failures.push(`${t.source.title}: ${message}`);
+    }
+  }
+  for (const s of skipped) log(`  skipped (unsupported type, listed as a gap): ${s}`);
+
+  log(`done — ${ok} processed, ${failures.length} failed`);
+  if (failures.length > 0) process.exitCode = 1;
+}
+
 async function main(): Promise<void> {
+  if (localIdx !== -1) {
+    if (!LOCAL_DIR || LOCAL_DIR.startsWith('--')) throw new Error('--local needs a folder path');
+    return runLocal(LOCAL_DIR);
+  }
   if (LIST) {
     log(`catalog (${SOURCES.length} texts):`);
     for (const s of SOURCES) log(`  • ${s.title} — ${s.civilization} / ${s.tradition}`);

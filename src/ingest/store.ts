@@ -2,7 +2,8 @@ import { supabase } from '../lib/supabase.js';
 import type { Chunk, TextSource } from './types.js';
 
 /** Look up a civilization UUID by name (seeded by the migration). */
-async function civilizationId(name: string): Promise<string | null> {
+async function civilizationId(name?: string): Promise<string | null> {
+  if (!name) return null;
   const { data, error } = await supabase
     .from('akst_civilizations')
     .select('id')
@@ -13,7 +14,8 @@ async function civilizationId(name: string): Promise<string | null> {
 }
 
 /** Look up a tradition UUID by name. */
-async function traditionId(name: string): Promise<string | null> {
+async function traditionId(name?: string): Promise<string | null> {
+  if (!name) return null;
   const { data, error } = await supabase
     .from('akst_traditions')
     .select('id')
@@ -51,10 +53,10 @@ export async function upsertText(
         original_language: source.originalLanguage ?? null,
         estimated_date: source.estimatedDate ?? null,
         source_url: source.sourceUrl,
-        source_name: 'Sacred-Texts.com',
+        source_name: source.sourceName ?? 'Sacred-Texts.com',
         full_text: fullText,
         word_count: wordCount,
-        is_public: true,
+        is_public: source.isPublic ?? true,
         is_featured: source.featured ?? false,
         processing_status: 'processing',
         error_message: null,
